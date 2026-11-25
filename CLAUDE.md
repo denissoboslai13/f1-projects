@@ -8,7 +8,7 @@ This is the first project in a personal motorsport section at `myname.dev/f1` (d
 
 Existing sites are hard to read. This project competes on clarity, traceability, and coverage.
 
-**Status (2026-11-20):** Phase 0 partly done. Appendix L 2022–2026 archived and verified against the rule summary. Monorepo created and pushed. Prototype Steps 0–6 done: scales and seasons for all 5 series (2022–2026), standings for all 5 series 2023–2025 (top 10, two sources each, 89 drivers); 2026 standings still to enter. Loaders and `validate.py` (7 cross-file checks + `validate_all`) done with tests; real data passes. Rules engine (`engine.py`: season, year and qualifying points, each with `explain()`) done with tests. Next: close the Step 7 test gaps, then Step 8, real drivers (see `PROTOTYPE_PLAN.md`).
+**Status (2026-11-25):** Phase 0 partly done. Appendix L 2022–2026 archived and verified against the rule summary. Monorepo created and pushed. Prototype Steps 0–6 done: scales and seasons for all 5 series (2022–2026), standings for all 5 series 2023–2025 (top 10, two sources each, 89 drivers); 2026 standings still to enter. Loaders and `validate.py` (7 cross-file checks + `validate_all`) done with tests; real data passes. Rules engine (`engine.py`: season, year and qualifying points, each with `explain()`) done with tests. Next: close the Step 7 test gaps, then Step 8, one real driver per series. Decided 2026-11-25: the prototype ships as an unofficial WIP demo with a read-only FastAPI API and a React table (Steps 9–12 in `PROTOTYPE_PLAN.md`), released after the 2026 F2 results.
 
 ## Repository layout
 
@@ -311,7 +311,7 @@ Driver identity is a major concern. Handle transliteration, spelling differences
 - Docker Compose for local development and deployment
 - A scheduled job after race weekends
 
-Static JSON is enough for the first site. A public API comes later.
+The prototype demo uses a small read-only FastAPI API (decided 2026-11-25, see `PROTOTYPE_PLAN.md` Step 10). A fuller public API comes later.
 
 ## Hosting
 

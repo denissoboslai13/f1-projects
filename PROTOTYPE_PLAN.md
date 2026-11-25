@@ -4,6 +4,11 @@
 Super Licence total for a given application year, with an explanation, from
 hand-entered data.
 
+**Decided 2026-11-25:** the prototype ships as a small public demo of its own, clearly
+marked **unofficial and WIP** (2023–2026 standings, 5 series, bonuses excluded): a
+read-only FastAPI API plus a React table with a click-to-expand breakdown. It goes out
+once the 2026 F2 results are in (Steps 9–12).
+
 ## Progress
 
 | Step | Status |
@@ -16,9 +21,13 @@ hand-entered data.
 | 5. Loading + validation | Done. 5a 2026-11-14, 5b 2026-11-16 (7 checks + `validate_all`, real data passes, 35 tests). |
 | 6. Rules engine | Done (2026-11-20). 6.1 `season_points` (2026-11-18), 6.2 `year_points` + `YearPoints` (filters on `regulation_year`), 6.3 `qualifying_points` + `QualifyingPoints` (both windows, totals, window used). Every result has `explain()`, nested with `textwrap.indent`. 18 engine tests, 53 total. |
 | 7. Tests | Partly done alongside Step 6: positions 1/10/11+, SF 2024 vs 2025, multiplier, window (i)/(ii)/equal. Gaps listed below. |
-| 8–9 | Not started |
+| 8. Real drivers | Not started |
+| 9. CLI output + structured data | Not started |
+| 10. API (FastAPI) | Not started |
+| 11. Frontend (React + TS) | Not started |
+| 12. 2026 standings + WIP release | Not started (waiting for F2 2026 to finish) |
 
-Last updated: 2026-11-20. Next: close the Step 7 gaps, then Step 8 (check 3–5 real drivers against published totals).
+Last updated: 2026-11-25. Next: close the Step 7 gaps, then Step 8 (one driver per series against published totals).
 
 Step 7 gaps:
 - driver with no results (`year_points` and `qualifying_points`: totals 0, 3 `YearPoints` per window)
@@ -354,23 +363,70 @@ Work out each expected answer by hand before writing the test:
 
 ## Step 8: Check against real drivers
 
-- Choose 3–5 drivers with known totals, published by the media or a tracker site.
+- Choose **one driver per series** (5 total) with a known total published by the media
+  or a tracker site. Application year 2026 works with the data already entered.
+  Prefer drivers that exercise something: a Super Formula driver with 2025 results
+  (new scale), a driver whose best window is (ii), a driver who changed series.
 - Calculate them by hand, then with the engine. Any difference must be explained.
-- Expect gaps of exactly 2 points from the penalty-free bonus you excluded.
-  Note those rather than fixing them.
+- Expect gaps from excluded bonuses: exactly 2 points from the penalty-free bonus
+  (F2/F3), and possibly free practice or World Cup points. Note those rather than fixing them.
+- Record each check (driver, source URL, published total, engine total, explanation) in this file.
 - **Done when:** every difference is explained.
 
-## Step 9: Output
+## Step 9: CLI output and structured data
 
-- A script that prints a leaderboard for an application year, with a
-  per-driver breakdown. Optionally, dump the same data as JSON.
+- Add a function or method on `SeasonPoints` / `YearPoints` / `QualifyingPoints` that returns
+  structured data (dicts) next to `explain()`: series, season, position, points, regulation
+  year, multiplier, window years and totals, window used. The API returns this and the
+  frontend renders the breakdown from it; `explain()` stays for the CLI and tests.
+- Decide how `Decimal` goes to JSON (string keeps it exact; Pydantic serializes `Decimal`
+  as a string by default).
+- A script that prints a leaderboard for an application year, with a per-driver breakdown.
+  Doubles as a check of the structured output before any HTTP code exists.
 - Label totals as unofficial and say that bonuses are excluded.
-- **Done when:** you can run one command and see who's above 40 for 2027 and why.
+- **Done when:** one command shows who's above 40 for 2026 and why.
+
+## Step 10: API (FastAPI)
+
+Read-only, in `src/super_licence/api.py` (or an `api/` subpackage).
+
+- Load the CSVs once at startup. If `validate_all` returns any **error**, refuse to start
+  (core principle 6). Warnings are logged and exposed, not fatal.
+- Endpoints (draft, refine while building):
+  - `GET /leaderboard?year=2026`: every driver's qualifying total, sorted
+  - `GET /drivers/{driver_id}?year=2026`: one driver with the full breakdown
+  - `GET /drivers/{driver_id}/windows?year=2026`: both windows side by side
+  - `GET /meta`: scope, excluded bonuses, data date, unofficial/WIP disclaimer
+- Decide: which application years are allowed (2026, 2027), and how an unknown driver or
+  year is reported (404 vs 422).
+- Tests with FastAPI's `TestClient`: status codes, one known driver's total, unknown driver.
+- Auto-generated docs at `/docs` cover the "documented API" item for now.
+- **Done when:** every endpoint is tested and `/docs` describes it.
+
+## Step 11: Frontend (React + TS)
+
+In `super-licence/web/` (Vite).
+
+- One page: a clear WIP / unofficial banner, application year selector, search box, table
+  (driver, total, window used, at or above 40).
+- Clicking a row expands the breakdown (same reasoning as `explain()`), from the structured data.
+- Search filters in the browser (under 100 drivers, no server search needed).
+- Show what's excluded (bonuses, two-championship rule, eligibility conditions) and that
+  40 points alone doesn't make a driver eligible (core principle 3).
+- **Done when:** you can find any driver and see how their total was built.
+
+## Step 12: 2026 standings and WIP release
+
+- Enter 2026 top 10 for all 5 series once each season is complete (F2 ends in December),
+  two sources each, then run validation and the Step 8 checks again for 2027.
+- Optional: Docker Compose for API + frontend, then deploy (mini PC or Cloudflare, see CLAUDE.md).
+- **Done when:** the demo is live with 2026 and 2027 application years, marked unofficial and WIP.
 
 ---
 
 **Rough order of effort:** steps 3–4 (data entry) and step 8 (checking
 against real drivers) take the most time. The engine itself is small.
+Steps 10–11 are small but new surface: keep the API read-only and the page single.
 
 ## Deferred to later phases
 
