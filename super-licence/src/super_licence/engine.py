@@ -52,3 +52,14 @@ def qualifying_points(driver_id: str, application_year: int, all_points: list[Se
         used = "ii"
         total = total_ii
     return QualifyingPoints(driver_id=driver_id, application_year=application_year, window_i=tuple(window_i), window_ii=tuple(window_ii), total_i=total_i, total_ii=total_ii, used=used, total=total)
+
+def all_season_points(standings: list[Standing], seasons: list[Season], scales: list[Scale]) -> list[SeasonPoints]:
+    seasons_by_key = {(s.series_id, s.season): s for s in seasons}        # TODO: key = (series_id, season)
+    scales_by_key = {(s.series_id, s.regulation_year): s for s in scales}                                          # TODO: key = (series_id, regulation_year)
+
+    result = []
+    for st in standings:
+        season = seasons_by_key[(st.series_id, st.season)]                               # TODO
+        scale = scales_by_key[(st.series_id, season.end_date.year)]
+        result.append(season_points(st, season, scale))                                         # TODO: call season_points
+    return result

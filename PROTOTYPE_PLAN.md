@@ -22,22 +22,47 @@ once the 2026 F2 results are in (Steps 9–12).
 | 6. Rules engine | Done (2026-11-20). 6.1 `season_points` (2026-11-18), 6.2 `year_points` + `YearPoints` (filters on `regulation_year`), 6.3 `qualifying_points` + `QualifyingPoints` (both windows, totals, window used). Every result has `explain()`, nested with `textwrap.indent`. 18 engine tests, 53 total. |
 | 7. Tests | Partly done alongside Step 6: positions 1/10/11+, SF 2024 vs 2025, multiplier, window (i)/(ii)/equal. Gaps listed below. |
 | 8. Real drivers | Not started |
-| 9. CLI output + structured data | Not started |
+| 9. CLI output + structured data | CLI started (2026-11-26): `all_season_points` in `engine.py`, `cli.py` prints a leaderboard (`uv run python -m super_licence.cli 2026`) and a per-driver `explain()` (`... cli 2026 alex-palou`). Structured data (dicts for the API) not started. |
 | 10. API (FastAPI) | Not started |
 | 11. Frontend (React + TS) | Not started |
 | 12. 2026 standings + WIP release | Not started (waiting for F2 2026 to finish) |
 
 Last updated: 2026-11-25. Next: close the Step 7 gaps, then Step 8 (one driver per series against published totals).
 
-Step 7 gaps:
-- driver with no results (`year_points` and `qualifying_points`: totals 0, 3 `YearPoints` per window)
-- season ending in January of the next year counts in that next year (`year_points`)
-- years inside each window (`[yp.year for yp in result.window_ii]`)
-- `year_points` tests check `len(seasons)`, not which entries: compare `seasons` to the exact tuple
-- `test_q_window_explain` only prints, no asserts; no `YearPoints.explain()` test (incl. empty year)
-- optional: a helper to build test `SeasonPoints` (the `replace(...)` lines repeat)
+Step 7 gaps (updated 2026-11-26, do in this order; work out every expected value by hand first):
+
+0. Optional helper in `test_engine.py` so new tests are short. Take the scale year from
+   `end.year`, not `year` (matches the real rule, and gives the January test for free):
+   ```python
+   def sp(year: int, position: int, driver_id: str = "a", end_date: date | None = None) -> SeasonPoints:
+       end = end_date or date(year, 12, 7)
+       return season_points(
+           replace(STANDING, season=..., position=..., driver_id=...),   # TODO
+           replace(SEASON, season=..., end_date=end),                    # TODO
+           replace(SCALE, regulation_year=end.year),
+       )
+   ```
+1. `all_season_points` (no test yet, and the CLI depends on it): F2 2025 P1 + Super Formula 2025 P2,
+   with a Super Formula **2024** scale in the list as a decoy. Assert
+   `[r.points for r in result] == [Decimal("40"), Decimal("25")]`. Second test: a standing with
+   no matching season gives `pytest.raises(KeyError)` (documents that it expects validated data).
+2. Driver with no results: `qualifying_points("nobody", 2026, [sp(2025, 1)])` gives `total_i`,
+   `total_ii` and `total` of 0, `len(window_i) == 3`, and every `yp.seasons == ()`.
+3. Window years: `[yp.year for yp in result.window_i] == [2023, 2024, 2025]`, and
+   `[2024, 2025, 2026]` for window ii (catches an off-by-one `range` that total tests miss).
+4. January season: `late = sp(2025, 1, end_date=date(2026, 1, 18))`.
+   `year_points("a", 2026, [late]).seasons == (late,)` **and** `year_points("a", 2025, [late]).total == 0`.
+5. Existing `test_year_*`: swap `len(result.seasons) == 1` for the exact tuple, e.g. `== (driver_a_2025,)`.
+6. `YearPoints.explain()`: one year with a season (year, total and series in the text), and an
+   empty year (`year_points("a", 2024, [])`) says 0 and doesn't crash.
+
+~~`test_q_window_explain` only prints~~ Done: it has asserts now.
+
+After writing them: break the engine on purpose (e.g. off-by-one window range, wrong scale key)
+and check that a test fails each time.
 
 Optional 5b follow-up: a `validate_all` test with broken input that trips several checks.
+
 
 ---
 
